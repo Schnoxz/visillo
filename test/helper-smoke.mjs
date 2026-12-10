@@ -8,9 +8,14 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const helper = path.join(root, "helper", "helper.ps1")
 const config = path.join(root, "config.json")
 
-const ps = spawn("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", helper, "-ConfigPath", config], {
+const ps = spawn("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", helper, "-ConfigPath", config, "-ParentPid", String(process.pid)], {
   stdio: ["pipe", "pipe", "pipe"],
+  windowsHide: true,
 })
+
+// Se registra antes de nada: si el proceso sale rapido, un listener tardio no
+// se enteraria y el test se quedaria esperando para siempre.
+const salida = new Promise((resolve) => ps.on("exit", resolve))
 
 const eventos = []
 let buffer = ""
@@ -67,7 +72,7 @@ try {
 
   ps.stdin.write('{"cmd":"quit"}\n')
   await esperar("bye")
-  const codigo = await new Promise((r) => ps.on("exit", r))
+  const codigo = await salida
   comprobar(codigo === 0, `sale con codigo 0 (fue ${codigo})`)
   comprobar(!eventos.some((e) => e.t === "basura"), "todas las lineas son JSON valido")
   comprobar(stderr.trim() === "", "no escribe nada en stderr")

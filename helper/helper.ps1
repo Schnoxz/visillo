@@ -1,5 +1,6 @@
 param(
-  [Parameter(Mandatory = $true)][string]$ConfigPath
+  [Parameter(Mandatory = $true)][string]$ConfigPath,
+  [int]$ParentPid = 0
 )
 
 # Helper de captura. Vive mientras viva la app, escucha el raton de todo el
@@ -244,6 +245,15 @@ $reader = Start-ThreadJob -ArgumentList $queue -ScriptBlock {
 
 Send-Event @{ t = 'ready'; pid = $PID }
 
+# Si la app muere de golpe (fin de tarea, cierre forzado), el pipe de stdin no
+# siempre se cierra y este proceso se quedaria vivo para siempre.
+if ($ParentPid -le 0) {
+  try {
+    $ParentPid = (Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId
+  } catch { $ParentPid = 0 }
+}
+$vigia = [Diagnostics.Stopwatch]::StartNew()
+
 $down = $null
 $pending = $null
 $stop = $false
@@ -324,7 +334,14 @@ try {
       if ($stop) { break }
     }
 
-    Start-Sleep -Milliseconds 5
+    if ($vigia.ElapsedMilliseconds -gt 2000) {
+      $vigia.Restart()
+      if ($ParentPid -gt 0 -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) {
+        break
+      }
+    }
+
+    Start-Sleep -Milliseconds 15
   }
 } finally {
   [Native]::Uninstall()
