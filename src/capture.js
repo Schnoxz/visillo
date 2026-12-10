@@ -13,9 +13,9 @@ export class Capturer extends EventEmitter {
   #retraso = 400
   #t0 = 0
 
-  constructor({ rootDir, configPath }) {
+  constructor({ helperPath, configPath }) {
     super()
-    this.rootDir = rootDir
+    this.helperPath = helperPath
     this.configPath = configPath
   }
 
@@ -28,7 +28,7 @@ export class Capturer extends EventEmitter {
     this.#cerrado = false
     this.#t0 = Date.now()
 
-    const script = path.join(this.rootDir, "helper", "helper.ps1")
+    const script = path.join(this.helperPath, "helper.ps1")
     const proc = spawn(
       "pwsh",
       [
@@ -150,6 +150,11 @@ export class Capturer extends EventEmitter {
 
       this.#enviar({ cmd: "locate", needle: limpio })
     })
+  }
+
+  // Con la app en pausa el helper deja de capturar: ni UI Automation ni Ctrl+C.
+  setPaused(valor) {
+    this.#enviar({ cmd: "pause", on: Boolean(valor) })
   }
 
   stop() {

@@ -10,16 +10,15 @@ const POR_DEFECTO = {
   settleMs: 120,
   minChars: 12,
   maxChars: 1600,
-  hideAfterMs: 12000,
+  hideAfterMs: 6000,
+  estilo: "minimo",
   ignoreInjected: true,
+  captureSource: "auto",
   debug: false,
   ignoreProcesses: [],
 }
 
-export const configPath = process.env.RR_CONFIG || path.join(rootDir, "config.json")
-
-export function loadConfig() {
-  const archivo = configPath
+export function loadConfig(archivo) {
   try {
     const crudo = JSON.parse(fs.readFileSync(archivo, "utf8"))
     return {
@@ -28,7 +27,7 @@ export function loadConfig() {
       model: { ...POR_DEFECTO.model, ...(crudo.model ?? {}) },
     }
   } catch (e) {
-    console.error("[config] no se pudo leer config.json, uso los valores por defecto:", e.message)
+    console.error(`[config] no se pudo leer ${archivo} (${e.message}), uso los valores por defecto`)
     return { ...POR_DEFECTO }
   }
 }

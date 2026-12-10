@@ -45,23 +45,55 @@ postinstall deja el paquete a medias), se arregla con:
 pwsh -NoProfile -File scripts\fix-electron.ps1
 ```
 
-Al arrancar no se ve ninguna ventana: la app se queda escuchando. Arranca con
-`npm run dev` para ver los mensajes en la consola.
+Al arrancar no se ve ninguna ventana: la app se queda en la bandeja del sistema,
+junto al reloj. Arranca con `npm run dev` para ver los mensajes en la consola.
+
+### Versión instalable
+
+```powershell
+npm run exe           # instalador NSIS en dist/
+npm run exe-portable  # un único .exe, sin instalar
+```
+
+El instalador deja acceso directo en el escritorio y en el menú de inicio, y
+arranca la app al terminar. El icono se genera con `npm run iconos` si hay que
+rehacerlo.
+
+Instalada, la configuración no se lee de la carpeta del programa (que suele ser
+de solo lectura) sino de `%APPDATA%\respuesta-rapida\config.json`. La primera vez
+se copia sola; desde el menú de la bandeja se abre directamente.
+
+## Icono en la bandeja
+
+La app no aparece en la barra de tareas a propósito: sus ventanas son
+transparentes. Vive en la bandeja del sistema y desde ahí se controla.
+
+| Acción | Qué hace |
+|---|---|
+| Clic derecho | Menú: Pausar/Reanudar, Iniciar con Windows, Abrir config.json, Abrir carpeta de datos, Salir |
+| Doble clic | Pausa o reanuda |
+| `Ctrl+Alt+M` (`Ctrl+Alt+P` si está ocupado) | Lo mismo que el doble clic |
+| `Ctrl+Alt+Q` | Cerrar |
+
+Con la app en pausa el helper deja de capturar del todo: no consulta UI
+Automation ni envía `Ctrl+C`, así que no hay ningún efecto secundario.
+
+Windows 11 esconde los iconos nuevos en el desplegable `^`. La primera vez la
+app avisa con una notificación; para dejarlo fijo, arrástralo desde `^` hasta la
+barra o actívalo en Configuración → Personalización → Barra de tareas → Otros
+iconos de la bandeja.
 
 ## Uso
 
 1. Selecciona con el ratón el texto que quieres preguntar.
-2. Suelta. Aparece una tarjeta con la respuesta.
-3. Haz clic en cualquier sitio o espera doce segundos y desaparece.
+2. Suelta. Debajo del texto aparece la respuesta en gris, sin recuadro.
+3. Haz clic en cualquier sitio o espera unos segundos y desaparece.
 
-Atajos:
+Si prefieres ver también la justificación, el tiempo y la etiqueta, pon
+`"estilo": "tarjeta"` en `config.json`.
 
-| Atajo | Qué hace |
-|---|---|
-| `Ctrl+Alt+M` (o `Ctrl+Alt+P` si está ocupado) | Pausar o reanudar |
-| `Ctrl+Alt+Q` | Cerrar la app |
-
-Al pausar aparece un aviso pequeño en el centro de la pantalla.
+El icono de la bandeja cambia el menú según el estado (Pausar o Reanudar) y el
+tooltip dice si está activa.
 
 ## Configuración
 
@@ -74,7 +106,8 @@ Todo vive en `config.json`:
 | `settleMs` | Espera tras soltar antes de leer, para que la app pinte la selección. |
 | `minChars` | Texto mínimo para responder. Por debajo, se ignora. |
 | `maxChars` | Se recorta a esta longitud antes de mandarlo al modelo. |
-| `hideAfterMs` | Tiempo que la tarjeta se queda en pantalla. |
+| `hideAfterMs` | Tiempo que la respuesta se queda en pantalla. |
+| `estilo` | `minimo` (por defecto) muestra solo la respuesta en gris, sin caja. `tarjeta` muestra el recuadro con la justificación y el tiempo. |
 | `captureSource` | `auto` (UI Automation y luego portapapeles), `uia` o `clipboard`. Sirve para diagnosticar. |
 | `ignoreInjected` | Ignora clics generados por software. Las pruebas lo desactivan. |
 | `ignoreProcesses` | Apps donde no se toca el teclado, como terminales. |

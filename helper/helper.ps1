@@ -94,6 +94,7 @@ function Get-UiaSelection {
   try { $text = $range.GetText(4000) } catch { $text = '' }
 
   $rects = @()
+  $errorRects = ''
   try {
     $flat = $range.GetBoundingRectangles()
     for ($i = 0; $i + 3 -lt $flat.Count; $i += 4) {
@@ -101,7 +102,11 @@ function Get-UiaSelection {
       $rects += , @([int]$flat[$i], [int]$flat[$i + 1], [int]$flat[$i + 2], [int]$flat[$i + 3])
       if ($rects.Count -ge 400) { break }
     }
-  } catch { }
+  } catch { $errorRects = "$_" }
+
+  if ($cfg.debug) {
+    Send-Event @{ t = 'dbg'; paso = 'rects'; n = $rects.Count; err = $errorRects; tipo = "$($cur.Current.ControlType.ProgrammaticName)" }
+  }
 
   return @{ Text = $text; Rects = $rects; Editable = $editable; Range = $range }
 }
@@ -199,31 +204,43 @@ function Capture-Selection {
 function Find-InLastRange {
   param([string]$Needle)
   if ($null -eq $script:lastRange) { return $null }
-  $candidate = $Needle.Trim()
-  if ($candidate.Length -eq 0) { return $null }
 
-  $range = $null
-  try { $range = $script:lastRange.FindText($candidate, $false, $false) } catch { $range = $null }
-  if ($null -eq $range) {
-    # El modelo a veces devuelve la respuesta sin los parentesis o comillas del
-    # original; se prueba con la primera frase para no perder el resalte.
-    $corto = ($candidate -split "[,.\(:]")[0].Trim()
-    if ($corto.Length -ge 3 -and $corto -ne $candidate) {
-      try { $range = $script:lastRange.FindText($corto, $false, $false) } catch { $range = $null }
-    }
+  $base = $Needle.Trim().Trim('"', "'", [char]0x201C, [char]0x201D)
+  if ($base.Length -eq 0) { return $null }
+
+  # El modelo devuelve la opcion con su letra ("B) count()"), pero en el texto
+  # original la letra suele ir aparte ("B. count()"), asi que ademas del texto
+  # literal se prueba sin la letra y con trozos largos.
+  $candidatos = New-Object System.Collections.Generic.List[string]
+  $candidatos.Add($base)
+
+  $sinLetra = ($base -replace '^\s*[A-Za-z][\)\.\:\-]\s*', '').Trim()
+  if ($sinLetra.Length -ge 3 -and $sinLetra -ne $base) { $candidatos.Add($sinLetra) }
+
+  foreach ($trozo in ($sinLetra -split '[,;\(\)]')) {
+    $limpio = $trozo.Trim()
+    if ($limpio.Length -ge 8 -and -not $candidatos.Contains($limpio)) { $candidatos.Add($limpio) }
+    if ($candidatos.Count -ge 4) { break }
   }
-  if ($null -eq $range) { return $null }
 
-  $rects = @()
-  try {
-    $flat = $range.GetBoundingRectangles()
-    for ($i = 0; $i + 3 -lt $flat.Count; $i += 4) {
-      if ($flat[$i + 2] -le 0 -or $flat[$i + 3] -le 0) { continue }
-      $rects += , @([int]$flat[$i], [int]$flat[$i + 1], [int]$flat[$i + 2], [int]$flat[$i + 3])
-    }
-  } catch { }
-  if ($rects.Count -eq 0) { return $null }
-  return $rects
+  foreach ($texto in $candidatos) {
+    $range = $null
+    try { $range = $script:lastRange.FindText($texto, $false, $false) } catch { $range = $null }
+    if ($null -eq $range) { continue }
+
+    $rects = @()
+    try {
+      $flat = $range.GetBoundingRectangles()
+      for ($i = 0; $i + 3 -lt $flat.Count; $i += 4) {
+        if ($flat[$i + 2] -le 0 -or $flat[$i + 3] -le 0) { continue }
+        $rects += , @([int]$flat[$i], [int]$flat[$i + 1], [int]$flat[$i + 2], [int]$flat[$i + 3])
+      }
+    } catch { }
+
+    if ($rects.Count -gt 0) { return $rects }
+  }
+
+  return $null
 }
 
 # ---------------------------------------------------------------- arranque
@@ -257,6 +274,7 @@ $vigia = [Diagnostics.Stopwatch]::StartNew()
 $down = $null
 $pending = $null
 $stop = $false
+$pausado = $false
 $clickCount = 0
 $lastDownAt = [datetime]::MinValue
 $lastDownX = -9999
@@ -298,6 +316,8 @@ try {
       # columnas en Excel o de bloque: no interesa.
       if ([Native]::KeyDown(0x10) -or [Native]::KeyDown(0x11) -or [Native]::KeyDown(0x12)) { continue }
 
+      if ($pausado) { continue }
+
       $espera = if ($esArrastre) { $cfg.settleMs } else { 40 }
       $pending = @{ At = [datetime]::Now.AddMilliseconds($espera); X = $ev.X; Y = $ev.Y }
     }
@@ -322,6 +342,7 @@ try {
         $cmd = $linea | ConvertFrom-Json
         switch ($cmd.cmd) {
           'ping' { Send-Event @{ t = 'pong' } }
+          'pause' { $pausado = [bool]$cmd.on }
           'quit' { Send-Event @{ t = 'bye' }; $stop = $true }
           'locate' {
             $rects = Find-InLastRange -Needle $cmd.needle

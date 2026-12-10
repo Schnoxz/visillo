@@ -66,6 +66,11 @@ function colocar(rects, punto) {
 function mostrar(datos) {
   limpiar()
 
+  // En modo minimo solo se ve la respuesta, en gris y sin caja. El aviso de
+  // pausa si lleva fondo, porque es una accion del usuario y hay que verlo.
+  const minimo = datos.tipo !== "aviso" && (datos.estilo ?? "minimo") === "minimo"
+  tarjeta.classList.toggle("minimo", minimo)
+
   if (datos.rects?.length) pintarResaltes(datos.rects)
 
   switch (datos.tipo) {
@@ -76,11 +81,16 @@ function mostrar(datos) {
       break
     }
     case "error": {
-      tarjeta.classList.add("error")
-      respuesta.hidden = false
-      respuesta.textContent = "No he podido responder"
-      motivo.hidden = false
-      motivo.textContent = datos.mensaje ?? ""
+      if (minimo) {
+        respuesta.hidden = false
+        respuesta.textContent = "sin respuesta"
+      } else {
+        tarjeta.classList.add("error")
+        respuesta.hidden = false
+        respuesta.textContent = "No he podido responder"
+        motivo.hidden = false
+        motivo.textContent = datos.mensaje ?? ""
+      }
       break
     }
     case "cargando": {
@@ -90,15 +100,17 @@ function mostrar(datos) {
     default: {
       respuesta.hidden = false
       respuesta.textContent = datos.answer ?? ""
-      if (datos.why) {
-        motivo.hidden = false
-        motivo.textContent = datos.why
+      if (!minimo) {
+        if (datos.why) {
+          motivo.hidden = false
+          motivo.textContent = datos.why
+        }
+        const partes = []
+        if (datos.ms) partes.push(`${(datos.ms / 1000).toFixed(1).replace(".", ",")} s`)
+        if (datos.desdeCache) partes.push("en caché")
+        if (datos.recortado) partes.push("texto recortado")
+        detalle.textContent = partes.join(" · ")
       }
-      const partes = []
-      if (datos.ms) partes.push(`${(datos.ms / 1000).toFixed(1).replace(".", ",")} s`)
-      if (datos.desdeCache) partes.push("en caché")
-      if (datos.recortado) partes.push("texto recortado")
-      detalle.textContent = partes.join(" · ")
     }
   }
 

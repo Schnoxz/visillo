@@ -1,20 +1,43 @@
+import fs from "node:fs"
 import path from "node:path"
-import { app, BrowserWindow, globalShortcut, screen } from "electron"
-import { configPath, loadConfig, rootDir } from "./config.js"
+import { app, BrowserWindow, globalShortcut, Menu, nativeImage, screen, shell, Tray } from "electron"
+import { loadConfig, rootDir } from "./config.js"
 import { Answerer } from "./opencode.js"
 import { Capturer } from "./capture.js"
 
-const config = loadConfig()
+const userData = app.getPath("userData")
+app.setAppUserModelId("com.schnoxz.respuestarapida")
+
+// En desarrollo todo sale de la carpeta del proyecto. Empaquetada, la config se
+// copia a datos de usuario para poder editarla sin permisos, y el helper se lee
+// de app.asar.unpacked porque PowerShell no entiende el formato asar.
+function resolverRutas() {
+  if (!app.isPackaged) {
+    return {
+      config: process.env.RR_CONFIG || path.join(rootDir, "config.json"),
+      helper: path.join(rootDir, "helper"),
+    }
+  }
+  const config = process.env.RR_CONFIG || path.join(userData, "config.json")
+  if (!fs.existsSync(config)) {
+    fs.mkdirSync(userData, { recursive: true })
+    fs.copyFileSync(path.join(rootDir, "config.json"), config)
+  }
+  return {
+    config,
+    helper: path.join(process.resourcesPath, "app.asar.unpacked", "helper"),
+  }
+}
+
+const rutas = resolverRutas()
+const config = loadConfig(rutas.config)
 if (process.argv.includes("--depurar") || process.env.RR_DEBUG === "1") config.debug = true
 
 const simulacion = process.argv.find((a) => a.startsWith("--simular"))
 const conCaptura = process.argv.includes("--captura")
 
 const answerer = new Answerer(config)
-const capturer = new Capturer({
-  rootDir,
-  configPath,
-})
+const capturer = new Capturer({ helperPath: rutas.helper, configPath: rutas.config })
 
 const overlays = new Map()
 let pausado = false
@@ -135,7 +158,7 @@ async function alSeleccionar(sel) {
   const turno = ++secuencia
 
   ocultarTodo()
-  mostrar({ tipo: "cargando", recortado }, sel.point)
+  mostrar({ tipo: "cargando", recortado, estilo: config.estilo }, sel.point)
 
   let resultado
   try {
@@ -143,7 +166,7 @@ async function alSeleccionar(sel) {
   } catch (e) {
     console.error("[respuesta]", e.message)
     if (turno === secuencia) {
-      mostrar({ tipo: "error", mensaje: e.message }, sel.point)
+      mostrar({ tipo: "error", mensaje: e.message, estilo: config.estilo }, sel.point)
       programarOcultado(6000)
     }
     return
@@ -170,6 +193,7 @@ async function alSeleccionar(sel) {
       recortado,
       desdeCache: Boolean(resultado.cache),
       ms: resultado.ms,
+      estilo: config.estilo,
     },
     sel.point,
     rects,
@@ -180,6 +204,57 @@ async function alSeleccionar(sel) {
     )
   }
   programarOcultado()
+}
+
+let bandeja = null
+
+function rutaIcono() {
+  return path.join(rootDir, "src", "assets", "tray-32.png")
+}
+
+function actualizarBandeja() {
+  if (!bandeja) return
+  bandeja.setToolTip(pausado ? "Respuesta rápida (pausada)" : "Respuesta rápida (activa)")
+  bandeja.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: pausado ? "Reanudar" : "Pausar", click: alternarPausa },
+      { type: "separator" },
+      {
+        label: "Iniciar con Windows",
+        type: "checkbox",
+        checked: app.getLoginItemSettings().openAtLogin,
+        click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
+      },
+      { label: "Abrir config.json", click: () => shell.openPath(rutas.config) },
+      { label: "Abrir carpeta de datos", click: () => shell.openPath(userData) },
+      { type: "separator" },
+      { label: "Salir", click: () => app.quit() },
+    ]),
+  )
+}
+
+function crearBandeja() {
+  const imagen = nativeImage.createFromPath(rutaIcono())
+  bandeja = new Tray(imagen.isEmpty() ? nativeImage.createEmpty() : imagen.resize({ width: 16, height: 16 }))
+  bandeja.on("double-click", alternarPausa)
+  actualizarBandeja()
+
+  if (config.debug) console.log("[bandeja] icono cargado:", !imagen.isEmpty(), rutaIcono())
+
+  // Windows 11 esconde los iconos nuevos en el desplegable de la bandeja. La
+  // primera vez se avisa, porque si no la app parece que no ha arrancado.
+  const marca = path.join(userData, "primer-arranque")
+  if (!fs.existsSync(marca)) {
+    try {
+      fs.mkdirSync(userData, { recursive: true })
+      fs.writeFileSync(marca, new Date().toISOString())
+    } catch {}
+    bandeja.displayBalloon({
+      title: "Respuesta rápida está activa",
+      content: "Selecciona texto y suelta el ratón. Si no ves el icono, búscalo en el menú ^ de la bandeja.",
+      iconType: "info",
+    })
+  }
 }
 
 // Si el atajo preferido ya lo tiene otro programa, se prueban alternativas en
@@ -195,6 +270,8 @@ function registrarAtajo(preferido, alternativas, accion) {
 
 function alternarPausa() {
   pausado = !pausado
+  capturer.setPaused(pausado)
+  actualizarBandeja()
   mostrar({ tipo: "aviso", texto: pausado ? "Pausado" : "Activo" }, screen.getCursorScreenPoint())
   programarOcultado(1400)
 }
@@ -250,6 +327,10 @@ async function ejecutarSimulacion() {
 }
 
 capturer.on("selection", (sel) => {
+  if (config.debug) {
+    const recorte = String(sel.text ?? "").replace(/\s+/g, " ").slice(0, 60)
+    console.log(`[sel] ${sel.source} · ${String(sel.text ?? "").length} car · rects=${sel.rects?.length ?? 0} · ${recorte}`)
+  }
   alSeleccionar(sel).catch((e) => console.error("[respuesta]", e))
 })
 capturer.on("press", () => ocultarTodo())
@@ -265,6 +346,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     crearOverlays()
+    crearBandeja()
     capturer.start()
 
     const atajoPausa = registrarAtajo(
@@ -296,6 +378,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("will-quit", () => {
     globalShortcut.unregisterAll()
     capturer.stop()
+    bandeja?.destroy()
   })
 
   app.on("window-all-closed", (e) => e.preventDefault())

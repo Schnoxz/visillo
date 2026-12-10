@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Responde al instante sobre el texto que seleccionas en cualquier app de Windows",
+  "author": "Schnoxz",
   "type": "module",
   "main": "src/main.js",
   "scripts": {
@@ -11,6 +12,9 @@
     "test": "node test/helper-smoke.mjs && node test/capture-e2e.mjs",
     "test:completo": "node test/completo.mjs",
     "test:opencode": "node test/opencode.mjs",
+    "iconos": "pwsh -NoProfile -File scripts/make-icon.ps1",
+    "exe": "electron-builder --win nsis",
+    "exe-portable": "electron-builder --win portable",
     "captura": "electron . --simular --captura",
     "captura-resalte": "electron . --simular-resalte --captura"
   },
@@ -18,6 +22,39 @@
     "@opencode/client": "^2.5.1"
   },
   "devDependencies": {
-    "electron": "^38.8.6"
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.schnoxz.respuestarapida",
+    "productName": "Respuesta Rapida",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "helper/**/*",
+      "config.json",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "helper/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Respuesta Rapida",
+      "runAfterFinish": true
+    }
   }
 }

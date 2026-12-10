@@ -73,17 +73,31 @@ export class Answerer {
     const client = await this.#getClient()
     const t0 = Date.now()
     let crudo = ""
-    try {
-      const res = await client.experimental.generate.text(
-        { prompt: construirPrompt(texto), model: this.config.model },
-        { signal: AbortSignal.timeout(20000) },
-      )
-      crudo = res?.text ?? ""
-    } catch (e) {
-      // El endpoint puede haberse reiniciado: se olvida el cliente para que
-      // la siguiente seleccion vuelva a descubrir el servicio.
-      this.#client = null
-      throw new Error(`opencode no responde (${e?.message ?? e})`)
+    let ultimoError = null
+
+    // Dos intentos: el servicio local a veces esta reiniciando y devuelve
+    // "model not found" durante unos segundos. No merece la pena ensenar ese
+    // error al usuario si el segundo intento va a funcionar.
+    for (let intento = 0; intento < 2; intento++) {
+      try {
+        const res = await client.experimental.generate.text(
+          { prompt: construirPrompt(texto), model: this.config.model },
+          { signal: AbortSignal.timeout(20000) },
+        )
+        crudo = res?.text ?? ""
+        ultimoError = null
+        break
+      } catch (e) {
+        ultimoError = e
+        // El endpoint puede haberse reiniciado: se olvida el cliente para que
+        // el siguiente intento vuelva a descubrir el servicio.
+        this.#client = null
+        if (intento === 0) await new Promise((r) => setTimeout(r, 350))
+      }
+    }
+
+    if (ultimoError) {
+      throw new Error(`opencode no responde (${ultimoError?.message ?? ultimoError})`)
     }
 
     const valor = { ...parseAnswer(crudo), ms: Date.now() - t0 }

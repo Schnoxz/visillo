@@ -174,3 +174,39 @@ body {
 #tarjeta.error #motivo {
   color: #c99;
 }
+
+/* Modo minimo: sin caja, solo la respuesta en gris. El halo claro hace que se
+   lea sobre fondo blanco (documentos, PDF, web) sin dibujar ningun recuadro. */
+#tarjeta.minimo {
+  padding: 0 2px;
+  max-width: 340px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#tarjeta.minimo #cabecera,
+#tarjeta.minimo #motivo {
+  display: none !important;
+}
+
+#tarjeta.minimo #respuesta {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #6d6d78;
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.9), 0 0 4px rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tarjeta.minimo #puntos {
+  padding: 0;
+}
+
+#tarjeta.minimo #puntos span {
+  width: 5px;
+  height: 5px;
+  background: #7a7a86;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+}

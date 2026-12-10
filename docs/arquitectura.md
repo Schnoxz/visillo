@@ -115,6 +115,29 @@ con `screen.screenToDipPoint`.
 click-through. Dibujar varios rectángulos y la tarjeta en la misma ventana evita
 el baile de mover ventanas pequeñas.
 
+## Empaquetado
+
+`npm run exe` compila con electron-builder y deja el instalador en `dist/`.
+
+Tres detalles que obliga el empaquetado:
+
+- **El helper no puede ir dentro del asar.** PowerShell no sabe leer ese formato,
+  así que `helper/**` se marca como `asarUnpack` y se ejecuta desde
+  `resources/app.asar.unpacked/helper`.
+- **La configuración se copia a `%APPDATA%\respuesta-rapida\config.json`** la
+  primera vez. La carpeta del programa puede ser de solo lectura y el usuario
+  tiene que poder editar el modelo y los umbrales.
+- **El icono se dibuja por código** con `scripts/make-icon.ps1` (System.Drawing),
+  así que no hay binarios opacos en el repositorio: se regenera cuando haga falta.
+
+La app no aparece en la barra de tareas. Vive en la bandeja y se controla desde
+su menú: pausar, arrancar con Windows, abrir configuración y salir.
+
+**Modo mínimo por defecto.** El usuario pidió algo discreto: una línea en gris,
+sin caja, que se lea sin llamar la atención. La tarjeta con justificación y
+tiempo sigue existiendo por si algún día hace falta (`estilo: "tarjeta"`), pero
+no es lo que sale por defecto.
+
 ## Lo que no se hace
 
 - No hay extensión de navegador: se descartó para que funcione igual en PDF,

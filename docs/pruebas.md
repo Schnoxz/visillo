@@ -9,6 +9,8 @@
 | `npm test` → `capture-e2e.mjs` (modo portapapeles) | Con la captura forzada a `clipboard`, el `Ctrl+C` simulado devuelve el texto seleccionado | pasa |
 | `npm run test:completo` | App real: hook, helper, opencode y respuesta | pasa |
 | `npm run test:opencode` | El servicio de opencode responde desde Node | pasa |
+| `Respuesta Rapida.exe --simular --captura` | La versión empaquetada recorre la cadena completa y saca la captura | pasa |
+| Icono en la bandeja | Aparece en el desplegable `^` de Windows 11, que es donde Windows pone los iconos nuevos | comprobado con captura de pantalla |
 
 El arrastre simulado solo se hace si el punto de destino pertenece a la ventana
 de prueba (`WindowFromPoint` + `GetAncestor`). Si algo la tapa, la prueba aborta
@@ -46,3 +48,14 @@ Se dejan anotados porque cada uno volvería a aparecer si se toca esa parte:
 - Varios monitores con escalas distintas.
 - Apps elevadas (como administrador).
 - PDF escaneado, que no tiene texto.
+
+## El resalte sobre el texto original
+
+`TextPatternRange.GetBoundingRectangles()` devuelve cero rectángulos tanto en el
+visor de PDF de Edge como en un `TextBox` de Win32, que son los dos casos que he
+podido probar con una selección real. Sin coordenadas no se puede pintar encima
+del texto, así que el resalte amarillo no llega a activarse en la práctica.
+
+Por eso el modo por defecto es `minimo`: una línea en gris debajo de la
+selección, sin caja. Si algún día algún control devuelve rectángulos, el resalte
+seguirá ahí sin tocar nada, pero no se cuenta con él.
