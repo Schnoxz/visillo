@@ -1,0 +1,30 @@
+{
+  "model": {
+    "providerID": "opencode-go",
+    "id": "glm-5.3-flash"
+  },
+  "minDragPx": 14,
+  "settleMs": 120,
+  "minChars": 12,
+  "maxChars": 1600,
+  "hideAfterMs": 12000,
+  "shortcuts": {
+    "pause": "Control+Alt+M",
+    "quit": "Control+Alt+Q"
+  },
+  "ignoreInjected": true,
+  "captureSource": "auto",
+  "debug": false,
+  "ignoreProcesses": [
+    "WindowsTerminal.exe",
+    "conhost.exe",
+    "OpenConsole.exe",
+    "mintty.exe",
+    "alacritty.exe",
+    "wezterm-gui.exe",
+    "Code.exe",
+    "1Password.exe",
+    "KeePassXC.exe",
+    "Bitwarden.exe"
+  ]
+}

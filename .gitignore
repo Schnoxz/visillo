@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.log
+logs/
+.tmp/
+.DS_Store
+Thumbs.db

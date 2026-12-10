@@ -1,0 +1,21 @@
+{
+  "name": "respuesta-rapida",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Responde al instante sobre el texto que seleccionas en cualquier app de Windows",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --debug",
+    "test": "node test/helper-smoke.mjs && node test/capture-e2e.mjs",
+    "captura": "electron . --simular --captura",
+    "captura-resalte": "electron . --simular-resalte --captura"
+  },
+  "dependencies": {
+    "@opencode/client": "^2.5.1"
+  },
+  "devDependencies": {
+    "electron": "^38.8.6"
+  }
+}
