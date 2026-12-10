@@ -10,6 +10,8 @@
 | `npm run test:completo` | App real: hook, helper, opencode y respuesta | pasa |
 | `npm run test:opencode` | El servicio de opencode responde desde Node | pasa |
 | `Respuesta Rapida.exe --simular --captura` | La versión empaquetada recorre la cadena completa y saca la captura | pasa |
+| `npm run test:guardian` | Arranca con guardián, mata la app y comprueba que vuelve a levantarse sola | pasa |
+| Cierre limpio con guardián activo | Con la marca de salida, el guardián no relanza | comprobado a mano |
 | Icono en la bandeja | Aparece en el desplegable `^` de Windows 11, que es donde Windows pone los iconos nuevos | comprobado con captura de pantalla |
 
 El arrastre simulado solo se hace si el punto de destino pertenece a la ventana
@@ -41,6 +43,11 @@ Se dejan anotados porque cada uno volvería a aparecer si se toca esa parte:
   resuelve con `scripts/fix-electron.ps1`.
 - **`Ctrl+Alt+M` ya estaba ocupado** en este equipo y no se podía pausar. Ahora
   se prueban alternativas y se escribe en consola cuál quedó.
+- **La respuesta salía en la esquina opuesta a la selección.** Se anclaba al
+  punto donde se soltaba el ratón, así que al arrastrar de arriba-izquierda a
+  abajo-derecha aparecía al final del texto. Ahora el helper manda también el
+  punto donde empezó el arrastre y la etiqueta se coloca debajo del bloque,
+  alineada con su borde izquierdo.
 
 ## Lo que no está probado
 

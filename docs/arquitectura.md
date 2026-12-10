@@ -138,6 +138,19 @@ sin caja, que se lea sin llamar la atención. La tarjeta con justificación y
 tiempo sigue existiendo por si algún día hace falta (`estilo: "tarjeta"`), pero
 no es lo que sale por defecto.
 
+## Si la app se cae
+
+Un proceso aparte (`helper/guardian.ps1`) vigila el PID de la app y la relanza si
+desaparece sin cierre limpio. Se lanza desacoplado y no comparte consola.
+
+- La app escribe `salida-limpia` en `will-quit`. Al arrancar borra esa marca.
+- El guardián, al ver que el proceso desaparece, comprueba la marca: si existe,
+  se va; si no, relanza.
+- Freno de 5 reinicios en 10 minutos, guardado en `reinicios.txt`.
+- Un `uncaughtException` en el proceso principal escribe en `errores.log` y sale
+  con `app.exit(1)`, que no dispara `will-quit`: el guardián lo relanza.
+- Si se cae el renderer de una ventana, se recarga sola.
+
 ## Lo que no se hace
 
 - No hay extensión de navegador: se descartó para que funcione igual en PDF,

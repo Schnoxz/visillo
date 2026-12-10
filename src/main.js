@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { app, BrowserWindow, globalShortcut, Menu, nativeImage, screen, shell, Tray } from "electron"
 import { loadConfig, rootDir } from "./config.js"
+import { anotarError, lanzarGuardian, limpiarMarcaSalida, marcarSalidaLimpia } from "./guardian.js"
 import { Answerer } from "./opencode.js"
 import { Capturer } from "./capture.js"
 
@@ -35,6 +36,23 @@ if (process.argv.includes("--depurar") || process.env.RR_DEBUG === "1") config.d
 
 const simulacion = process.argv.find((a) => a.startsWith("--simular"))
 const conCaptura = process.argv.includes("--captura")
+
+// El guardian solo tiene sentido con la app instalada; en desarrollo y en las
+// pruebas se puede activar a mano con RR_GUARDIAN=1.
+const conGuardian = !simulacion && (app.isPackaged || process.env.RR_GUARDIAN === "1")
+limpiarMarcaSalida(userData)
+
+process.on("uncaughtException", (error) => {
+  anotarError(userData, `uncaughtException: ${error?.stack ?? error}`)
+  console.error("[fatal]", error)
+  // Salida sin marca: el guardian la vuelve a arrancar.
+  app.exit(1)
+})
+
+process.on("unhandledRejection", (error) => {
+  anotarError(userData, `unhandledRejection: ${error?.stack ?? error}`)
+  console.error("[fatal] promesa rechazada sin capturar:", error)
+})
 
 const answerer = new Answerer(config)
 const capturer = new Capturer({ helperPath: rutas.helper, configPath: rutas.config })
@@ -88,6 +106,15 @@ function crearOverlays() {
     ventana.setIgnoreMouseEvents(true, { forward: true })
     ventana.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
     ventana.loadFile(path.join(rootDir, "src", "overlay", "index.html"))
+
+    // Si el renderer se cae, la ventana se queda en blanco: se recarga sola.
+    ventana.webContents.on("render-process-gone", (_evento, detalles) => {
+      anotarError(userData, `renderer del overlay caido: ${JSON.stringify(detalles)}`)
+      try {
+        ventana.reload()
+      } catch {}
+    })
+
     overlays.set(pantalla.id, ventana)
   }
 }
@@ -106,7 +133,7 @@ function programarOcultado(ms = config.hideAfterMs) {
 }
 
 // Manda el aviso a la pantalla donde esta el puntero y oculta el resto.
-function mostrar(datos, punto, rectsFisicos = []) {
+function mostrar(datos, punto, rectsFisicos = [], inicio = null) {
   const dip = aDip(punto)
   const pantalla = screen.getDisplayNearestPoint(dip)
   const ventana = overlays.get(pantalla.id)
@@ -117,30 +144,32 @@ function mostrar(datos, punto, rectsFisicos = []) {
   }
 
   const rects = rectsFisicos.map((r) => {
-    const inicio = aDip({ x: r[0], y: r[1] })
+    const inicio_ = aDip({ x: r[0], y: r[1] })
     const fin = aDip({ x: r[0] + r[2], y: r[1] + r[3] })
     return [
-      inicio.x - pantalla.bounds.x,
-      inicio.y - pantalla.bounds.y,
-      fin.x - inicio.x,
-      fin.y - inicio.y,
+      inicio_.x - pantalla.bounds.x,
+      inicio_.y - pantalla.bounds.y,
+      fin.x - inicio_.x,
+      fin.y - inicio_.y,
     ]
   })
 
+  const local = (p) => ({ x: p.x - pantalla.bounds.x, y: p.y - pantalla.bounds.y })
+  const inicioDip = inicio ? aDip(inicio) : null
+
+  const carga = {
+    ...datos,
+    rects,
+    punto: local(aDip(punto)),
+    inicio: inicioDip ? local(inicioDip) : null,
+  }
+
   if (ventana.webContents.isLoading()) {
     ventana.webContents.once("did-finish-load", () => {
-      ventana.webContents.send("overlay:show", {
-        ...datos,
-        rects,
-        punto: { x: dip.x - pantalla.bounds.x, y: dip.y - pantalla.bounds.y },
-      })
+      ventana.webContents.send("overlay:show", carga)
     })
   } else {
-    ventana.webContents.send("overlay:show", {
-      ...datos,
-      rects,
-      punto: { x: dip.x - pantalla.bounds.x, y: dip.y - pantalla.bounds.y },
-    })
+    ventana.webContents.send("overlay:show", carga)
   }
 
   if (!ventana.isVisible()) ventana.showInactive()
@@ -158,7 +187,7 @@ async function alSeleccionar(sel) {
   const turno = ++secuencia
 
   ocultarTodo()
-  mostrar({ tipo: "cargando", recortado, estilo: config.estilo }, sel.point)
+  mostrar({ tipo: "cargando", recortado, estilo: config.estilo }, sel.point, [], sel.inicio)
 
   let resultado
   try {
@@ -166,7 +195,7 @@ async function alSeleccionar(sel) {
   } catch (e) {
     console.error("[respuesta]", e.message)
     if (turno === secuencia) {
-      mostrar({ tipo: "error", mensaje: e.message, estilo: config.estilo }, sel.point)
+      mostrar({ tipo: "error", mensaje: e.message, estilo: config.estilo }, sel.point, [], sel.inicio)
       programarOcultado(6000)
     }
     return
@@ -197,6 +226,7 @@ async function alSeleccionar(sel) {
     },
     sel.point,
     rects,
+    sel.inicio,
   )
   if (config.debug) {
     console.log(
@@ -307,6 +337,7 @@ async function ejecutarSimulacion() {
       rects: [],
       source: "clipboard",
       point: puntero,
+      inicio: { x: puntero.x - 260, y: puntero.y - 60 },
     })
   }
 
@@ -349,6 +380,17 @@ if (!app.requestSingleInstanceLock()) {
     crearBandeja()
     capturer.start()
 
+    if (conGuardian) {
+      const activo = lanzarGuardian({
+        helperDir: rutas.helper,
+        datos: userData,
+        exe: process.execPath,
+        argumentos: app.isPackaged ? "" : `"${rootDir}"`,
+        directorio: app.isPackaged ? "" : rootDir,
+      })
+      console.log(`[guardian] ${activo ? "vigilando" : "no se pudo lanzar"}`)
+    }
+
     const atajoPausa = registrarAtajo(
       config.shortcuts?.pause ?? "Control+Alt+M",
       ["Control+Alt+P", "Control+Shift+Alt+P"],
@@ -376,6 +418,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on("will-quit", () => {
+    marcarSalidaLimpia(userData)
     globalShortcut.unregisterAll()
     capturer.stop()
     bandeja?.destroy()

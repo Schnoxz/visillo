@@ -123,6 +123,10 @@ async function ejecutar(modo) {
     if (seleccion) {
       console.log(`     source=${seleccion.source} rects=${seleccion.rects?.length ?? 0} texto="${seleccion.text.slice(0, 55)}"`)
       comprobar(seleccion.text.includes("2+2"), "el texto capturado es el de la ventana")
+      comprobar(
+        seleccion.inicio && Math.abs(seleccion.inicio.x - x1) <= 4 && Math.abs(seleccion.inicio.y - y1) <= 4,
+        "el helper manda el punto donde empezo el arrastre",
+      )
       if (modo === "auto") comprobar(seleccion.source === "uia", "en modo auto se usa UI Automation")
       if (modo === "clipboard") comprobar(seleccion.source === "clipboard", "forzando portapapeles se usa Ctrl+C")
     }

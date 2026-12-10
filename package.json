@@ -12,6 +12,7 @@
     "test": "node test/helper-smoke.mjs && node test/capture-e2e.mjs",
     "test:completo": "node test/completo.mjs",
     "test:opencode": "node test/opencode.mjs",
+    "test:guardian": "node test/guardian.mjs",
     "iconos": "pwsh -NoProfile -File scripts/make-icon.ps1",
     "exe": "electron-builder --win nsis",
     "exe-portable": "electron-builder --win portable",

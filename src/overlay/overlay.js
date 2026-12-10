@@ -31,9 +31,10 @@ function pintarResaltes(rects) {
   }
 }
 
-// Coloca la tarjeta debajo de la ultima linea resaltada y, si no cabe, encima
-// de la primera. Sin resaltes se ancla al punto donde se solto el raton.
-function colocar(rects, punto) {
+// Coloca la respuesta debajo del texto seleccionado, alineada con el inicio
+// del arrastre. Antes se anclaba al punto donde se soltaba el raton, que en una
+// seleccion de arriba-izquierda a abajo-derecha es la esquina contraria.
+function colocar(rects, punto, inicio) {
   tarjeta.style.visibility = "hidden"
   tarjeta.classList.remove("oculta")
 
@@ -49,6 +50,14 @@ function colocar(rects, punto) {
     x = ultimo[0]
     y = ultimo[1] + ultimo[3] + 10
     if (y + alto > altoVentana - 8) y = rects[0][1] - alto - 10
+  } else if (inicio) {
+    // El bloque que ocupa la seleccion es la caja entre donde se pulsa y donde
+    // se suelta, asi que se ancla abajo a la izquierda de esa caja.
+    const izquierda = Math.min(inicio.x, punto.x)
+    const abajo = Math.max(inicio.y, punto.y)
+    x = izquierda
+    y = abajo + 14
+    if (y + alto > altoVentana - 8) y = Math.min(inicio.y, punto.y) - alto - 10
   } else {
     x = punto.x + 6
     y = punto.y + 18
@@ -114,7 +123,7 @@ function mostrar(datos) {
     }
   }
 
-  colocar(datos.rects ?? [], datos.punto ?? { x: 0, y: 0 })
+  colocar(datos.rects ?? [], datos.punto ?? { x: 0, y: 0 }, datos.inicio ?? null)
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => tarjeta.classList.add("visible"))

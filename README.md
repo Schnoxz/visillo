@@ -160,6 +160,21 @@ Guardan un PNG en `%TEMP%\respuesta-rapida\`.
 - **El resalte solo aparece cuando UI Automation da rectángulos**. En Brave y
   Chrome sí los da; en apps Electron cerradas, no.
 
+## Si se cae, vuelve sola
+
+La app arranca un guardián aparte (un proceso PowerShell que no depende de ella).
+Si el proceso principal desaparece sin un cierre ordenado, el guardián la vuelve
+a lanzar en dos segundos.
+
+- Para cerrarla de verdad: menú de la bandeja → **Salir**, o `Ctrl+Alt+Q`. Eso
+  escribe una marca de salida limpia y el guardián no la relanza.
+- Si la matas desde el Administrador de tareas, la app **volverá**: eso es
+  justo lo que se pidió, un fallo no la deja muerta.
+- Si se cae cinco veces en diez minutos, el guardián deja de insistir, para no
+  entrar en un bucle que caliente el portátil.
+- Los errores quedan en `%APPDATA%\respuesta-rapida\errores.log` y lo que hace
+  el guardián en `guardian.log`.
+
 ## Privacidad
 
 - El texto que seleccionas se envía al modelo a través de opencode, que en este

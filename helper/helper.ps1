@@ -156,7 +156,7 @@ function Get-ClipboardSelection {
 }
 
 function Capture-Selection {
-  param([int]$X, [int]$Y)
+  param([int]$X, [int]$Y, [int]$InicioX = -1, [int]$InicioY = -1)
 
   $hwnd = [Native]::RootWindowAt($X, $Y)
   $procName = Get-ProcessName $hwnd
@@ -178,6 +178,7 @@ function Capture-Selection {
           rects   = $uia.Rects
           source  = 'uia'
           point   = @{ x = $X; y = $Y }
+          inicio  = @{ x = $InicioX; y = $InicioY }
           process = $procName
         }
       }
@@ -197,6 +198,7 @@ function Capture-Selection {
     rects   = @()
     source  = 'clipboard'
     point   = @{ x = $X; y = $Y }
+    inicio  = @{ x = $InicioX; y = $InicioY }
     process = $procName
   }
 }
@@ -319,14 +321,20 @@ try {
       if ($pausado) { continue }
 
       $espera = if ($esArrastre) { $cfg.settleMs } else { 40 }
-      $pending = @{ At = [datetime]::Now.AddMilliseconds($espera); X = $ev.X; Y = $ev.Y }
+      $pending = @{
+        At = [datetime]::Now.AddMilliseconds($espera)
+        X  = $ev.X
+        Y  = $ev.Y
+        DX = $inicio.X
+        DY = $inicio.Y
+      }
     }
 
     if ($null -ne $pending -and [datetime]::Now -ge $pending.At) {
       $p = $pending
       $pending = $null
       try {
-        $sel = Capture-Selection -X $p.X -Y $p.Y
+        $sel = Capture-Selection -X $p.X -Y $p.Y -InicioX $p.DX -InicioY $p.DY
         if ($null -ne $sel) { Send-Event $sel }
       } catch {
         if ($cfg.debug) { Send-Event @{ t = 'err'; msg = "$_"; where = 'capture' } }
