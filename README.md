@@ -1,195 +1,175 @@
 # respuesta-rápida
 
-Responde sobre el texto que seleccionas en cualquier aplicación de Windows,
-sin cambiar de ventana y sin copiar nada a mano.
+Selecciona texto en cualquier aplicación de Windows y la respuesta aparece ahí
+mismo, en gris y sin recuadros. Funciona sobre el navegador, un PDF, Word o
+cualquier ventana, sin cambiar de app y sin copiar nada a mano.
 
-Seleccionas una pregunta en el navegador, en un PDF o en Word, sueltas el ratón
-y aparece una tarjeta pequeña debajo con la respuesta. Si UI Automation da las
-coordenadas de la selección, además marca en amarillo la opción correcta dentro
-del texto original.
+![La respuesta aparece debajo de la pregunta seleccionada en un PDF](docs/img/captura-pdf.png)
+
+## Qué hace
+
+Estás leyendo un examen, un correo o una documentación. Seleccionas una pregunta
+con el ratón y, al soltar, aparece la respuesta debajo del texto marcado. Si
+sigue sin servirte, haz clic en cualquier sitio y desaparece.
+
+- **Global**: no es una extensión ni un plugin de una app concreta.
+- **Discreto**: una línea de texto gris, sin ventana ni fondo. Se va sola a los
+  seis segundos.
+- **Sin sesiones**: cada selección es una llamada suelta al modelo, no ensucia
+  ningún historial.
+- **Se recupera sola**: si la app se cae, un guardián la vuelve a arrancar.
 
 ## Cómo funciona
 
-La app es una ventana transparente y click-through que cubre la pantalla, más un
-proceso PowerShell que vigila el ratón de todo el sistema. Ese proceso no usa
-módulos nativos de Node: compila un hook `WH_MOUSE_LL` con `Add-Type` y consulta
-UI Automation desde .NET.
+```
+   [App activa]  seleccionas texto con el ratón
+        │
+        ▼
+┌───────────────────────┐   hook global del ratón, filtros,
+│ helper (PowerShell)   │   UI Automation y, si falla, Ctrl+C
+└──────────┬────────────┘
+           │ JSON por stdout
+           ▼
+┌───────────────────────┐   generate/text
+│ app (Electron)        │ ─────────────────▶ opencode
+└──────────┬────────────┘ ◀─────────────────
+           │ IPC
+           ▼
+┌───────────────────────┐
+│ overlay transparente  │   la respuesta en gris
+└───────────────────────┘
+```
 
-Cuando sueltas el ratón tras arrastrar (o haces doble clic sobre una palabra),
-el helper intenta leer la selección del control que hay debajo. Si UI Automation
-no la da, cae a enviar `Ctrl+C` al proceso en primer plano y a leer el
-portapapeles, que después restaura. Con el texto en la mano, la app principal
-pide la respuesta a opencode y pinta la tarjeta.
+Dos decisiones que explican casi todo el código:
 
-El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
+1. **El hook y UI Automation viven en PowerShell**, no en Node. En Windows eso
+   requiere APIs nativas y este proyecto evita módulos compilados: el helper
+   compila un hook `WH_MOUSE_LL` con `Add-Type` y consulta UI Automation desde
+   .NET. Node se queda con la lógica y la interfaz.
+2. **El overlay es una ventana transparente click-through**, no una ventana
+   normal. Así no roba el foco y no rompe la selección de la app de origen.
+
+El detalle técnico está en [docs/arquitectura.md](docs/arquitectura.md) y las
+pruebas en [docs/pruebas.md](docs/pruebas.md).
+
+## Tecnologías
+
+| Pieza | Qué se usa |
+|---|---|
+| Aplicación de escritorio | Electron 38, Node.js 24 (ESM) |
+| Captura de selección | PowerShell 7, .NET (UI Automation, Win32 por P/Invoke) |
+| Modelo | [opencode](https://opencode.ai) con `@opencode/client`, endpoint `generate/text` |
+| Interfaz | HTML y CSS sin frameworks (ventana transparente) |
+| Empaquetado | electron-builder, instalador NSIS |
+| Pruebas | Node sin frameworks, ventanas de prueba en PowerShell |
 
 ## Requisitos
 
 - Windows 10 u 11.
 - Node 20 o superior.
 - PowerShell 7 (`pwsh`) en el PATH.
-- opencode instalado y con el servicio de fondo funcionando. Se comprueba con
-  `opencode service status`.
+- opencode instalado y con el servicio de fondo funcionando
+  (`opencode service status`).
 
-## Puesta en marcha
+## Descargarlo en otro equipo
 
 ```powershell
+git clone https://github.com/Schnoxz/respuesta-rapida.git
+cd respuesta-rapida
 npm install
 npm start
 ```
 
-Si tras `npm install` el binario de Electron no aparece (en este equipo el
-postinstall deja el paquete a medias), se arregla con:
+Si tras `npm install` no aparece `node_modules\electron\dist\electron.exe` (en
+algunos equipos el postinstall de Electron deja el paquete a medias), se arregla
+con:
 
 ```powershell
 pwsh -NoProfile -File scripts\fix-electron.ps1
 ```
 
-Al arrancar no se ve ninguna ventana: la app se queda en la bandeja del sistema,
-junto al reloj. Arranca con `npm run dev` para ver los mensajes en la consola.
-
-### Versión instalable
+Para generar el instalador y el portable:
 
 ```powershell
-npm run exe           # instalador NSIS en dist/
-npm run exe-portable  # un único .exe, sin instalar
+npm run exe           # dist\Respuesta Rapida Setup x.y.z.exe
+npm run exe-portable  # un único .exe
 ```
-
-El instalador deja acceso directo en el escritorio y en el menú de inicio, y
-arranca la app al terminar. El icono se genera con `npm run iconos` si hay que
-rehacerlo.
-
-Instalada, la configuración no se lee de la carpeta del programa (que suele ser
-de solo lectura) sino de `%APPDATA%\respuesta-rapida\config.json`. La primera vez
-se copia sola; desde el menú de la bandeja se abre directamente.
-
-## Icono en la bandeja
-
-La app no aparece en la barra de tareas a propósito: sus ventanas son
-transparentes. Vive en la bandeja del sistema y desde ahí se controla.
-
-| Acción | Qué hace |
-|---|---|
-| Clic derecho | Menú: Pausar/Reanudar, Iniciar con Windows, Abrir config.json, Abrir carpeta de datos, Salir |
-| Doble clic | Pausa o reanuda |
-| `Ctrl+Alt+M` (`Ctrl+Alt+P` si está ocupado) | Lo mismo que el doble clic |
-| `Ctrl+Alt+Q` | Cerrar |
-
-Con la app en pausa el helper deja de capturar del todo: no consulta UI
-Automation ni envía `Ctrl+C`, así que no hay ningún efecto secundario.
-
-Windows 11 esconde los iconos nuevos en el desplegable `^`. La primera vez la
-app avisa con una notificación; para dejarlo fijo, arrástralo desde `^` hasta la
-barra o actívalo en Configuración → Personalización → Barra de tareas → Otros
-iconos de la bandeja.
 
 ## Uso
 
-1. Selecciona con el ratón el texto que quieres preguntar.
-2. Suelta. Debajo del texto aparece la respuesta en gris, sin recuadro.
-3. Haz clic en cualquier sitio o espera unos segundos y desaparece.
+1. Selecciona con el ratón lo que quieras preguntar.
+2. Suelta. La respuesta aparece debajo, alineada con el inicio de la selección.
+3. Clic en cualquier sitio, o seis segundos, y desaparece.
 
-Si prefieres ver también la justificación, el tiempo y la etiqueta, pon
-`"estilo": "tarjeta"` en `config.json`.
+La app no aparece en la barra de tareas: vive en la bandeja del sistema. En
+Windows 11 los iconos nuevos se esconden en el desplegable `^`; desde ahí puedes
+arrastrarlo a la barra.
 
-El icono de la bandeja cambia el menú según el estado (Pausar o Reanudar) y el
-tooltip dice si está activa.
+| Acción | Cómo |
+|---|---|
+| Pausar o reanudar | Menú de la bandeja, doble clic en el icono o `Ctrl+Alt+M` (`Ctrl+Alt+P` si está ocupado) |
+| Salir | Menú de la bandeja o `Ctrl+Alt+Q` |
+| Iniciar con Windows | Menú de la bandeja |
+
+Con la app pausada el helper deja de capturar del todo: ni consulta UI
+Automation ni envía `Ctrl+C`.
 
 ## Configuración
 
-Todo vive en `config.json`:
+`config.json` en el proyecto, o `%APPDATA%\respuesta-rapida\config.json` en la
+versión instalada.
 
 | Campo | Para qué sirve |
 |---|---|
 | `model` | Modelo de opencode: `providerID` e `id`. |
+| `estilo` | `minimo` (solo la respuesta en gris) o `tarjeta` (con justificación y tiempo). |
 | `minDragPx` | Recorrido mínimo del ratón para considerarlo selección. |
-| `settleMs` | Espera tras soltar antes de leer, para que la app pinte la selección. |
-| `minChars` | Texto mínimo para responder. Por debajo, se ignora. |
-| `maxChars` | Se recorta a esta longitud antes de mandarlo al modelo. |
+| `settleMs` | Espera tras soltar antes de leer la selección. |
+| `minChars` / `maxChars` | Cuándo ignorar el texto y cuánto recortar antes de mandarlo. |
 | `hideAfterMs` | Tiempo que la respuesta se queda en pantalla. |
-| `estilo` | `minimo` (por defecto) muestra solo la respuesta en gris, sin caja. `tarjeta` muestra el recuadro con la justificación y el tiempo. |
-| `captureSource` | `auto` (UI Automation y luego portapapeles), `uia` o `clipboard`. Sirve para diagnosticar. |
-| `ignoreInjected` | Ignora clics generados por software. Las pruebas lo desactivan. |
-| `ignoreProcesses` | Apps donde no se toca el teclado, como terminales. |
+| `captureSource` | `auto`, `uia` o `clipboard`, para diagnosticar. |
+| `ignoreProcesses` | Apps donde no se toca el teclado (terminales, gestores de contraseñas). |
 | `debug` | Trazas extra del helper. |
 
-Los cambios se aplican al reiniciar la app.
+## Si se cae, vuelve sola
+
+La app lanza un guardián aparte que la relanza si desaparece sin un cierre
+ordenado.
+
+- Para cerrarla de verdad: menú de la bandeja → **Salir**, o `Ctrl+Alt+Q`.
+- Matarla desde el Administrador de tareas hace que vuelva: es lo que se pidió,
+  un fallo no la deja muerta.
+- Si se cae cinco veces en diez minutos, el guardián deja de insistir.
+- Los errores quedan en `%APPDATA%\respuesta-rapida\errores.log`.
+
+## Privacidad
+
+El texto que seleccionas se envía al modelo a través de opencode, que usa el
+proveedor que tengas configurado. Si no quieres mandar algo, pausa la app antes.
+El portapapeles solo se toca cuando UI Automation no da la selección, y se
+restaura después.
 
 ## Pruebas
 
 ```powershell
-npm test
+npm test              # helper y captura (ratón simulado sobre una ventana propia)
+npm run test:completo # cadena entera con la app real
+npm run test:guardian # mata la app y comprueba que vuelve sola
+npm run test:opencode # comprobar que opencode responde
 ```
-
-- `test/helper-smoke.mjs`: arranca el helper, comprueba el handshake y el cierre.
-- `test/capture-e2e.mjs`: abre una ventana propia, arrastra el ratón por dentro y
-  verifica que se captura el texto, tanto por UI Automation como por portapapeles.
-  El arrastre simulado aborta si el punto no cae dentro de esa ventana.
-
-Otras dos pruebas, que se lanzan aparte porque abren ventanas encima del
-escritorio:
-
-```powershell
-npm run test:completo   # app real + selección simulada + opencode
-npm run test:opencode   # solo comprobar que opencode responde
-node test/bench-modelos.mjs   # comparar latencia de varios modelos flash
-```
-
-Para revisar el aspecto sin seleccionar nada:
-
-```powershell
-npm run captura
-npm run captura-resalte
-```
-
-Guardan un PNG en `%TEMP%\respuesta-rapida\`.
 
 ## Limitaciones conocidas
 
-- **PDF escaneado**: no hay texto que capturar, así que no se responde. Si el
-  visor no copia nada, la app se queda callada en vez de inventar.
-- **Apps elevadas**: si la aplicación destino corre como administrador y esta no,
-  Windows bloquea la inyección de `Ctrl+C`. UI Automation suele seguir
-  funcionando, así que hay respuesta pero no siempre resalte.
-- **Terminales**: por defecto no se inyecta teclado en ellas, porque `Ctrl+C`
-  mata el proceso que esté corriendo. Están en `ignoreProcesses`.
-- **No todos los controles dan coordenadas**: un `TextBox` normal devuelve el
-  texto pero cero rectángulos, así que solo sale la tarjeta, sin resalte.
-- **Portapapeles de imágenes**: se guarda y se restaura solo texto. Si tenías una
-  imagen copiada y la app necesita el portapapeles, esa imagen se pierde.
-- **El resalte solo aparece cuando UI Automation da rectángulos**. En Brave y
-  Chrome sí los da; en apps Electron cerradas, no.
+- **Solo Windows**. Todo el mecanismo depende de Win32 y UI Automation.
+- **El resalte sobre el texto original no se pinta**: los controles probados
+  (visor de PDF de Edge, `TextBox` de Win32) devuelven cero rectángulos de texto
+  a UI Automation. La respuesta se muestra debajo, no sobre la opción correcta.
+- **PDF escaneado**: sin texto no hay nada que capturar.
+- **Apps elevadas**: si la app destino corre como administrador y esta no, no se
+  puede inyectar `Ctrl+C`.
+- **Terminales**: en la lista negra por defecto, porque `Ctrl+C` ahí interrumpe
+  el proceso que esté corriendo.
 
-## Si se cae, vuelve sola
+## Licencia
 
-La app arranca un guardián aparte (un proceso PowerShell que no depende de ella).
-Si el proceso principal desaparece sin un cierre ordenado, el guardián la vuelve
-a lanzar en dos segundos.
-
-- Para cerrarla de verdad: menú de la bandeja → **Salir**, o `Ctrl+Alt+Q`. Eso
-  escribe una marca de salida limpia y el guardián no la relanza.
-- Si la matas desde el Administrador de tareas, la app **volverá**: eso es
-  justo lo que se pidió, un fallo no la deja muerta.
-- Si se cae cinco veces en diez minutos, el guardián deja de insistir, para no
-  entrar en un bucle que caliente el portátil.
-- Los errores quedan en `%APPDATA%\respuesta-rapida\errores.log` y lo que hace
-  el guardián en `guardian.log`.
-
-## Privacidad
-
-- El texto que seleccionas se envía al modelo a través de opencode, que en este
-  equipo usa un proveedor externo. Si no quieres mandar algo, pausa la app antes.
-- El portapapeles se guarda y se restaura solo cuando hace falta el `Ctrl+C` de
-  reserva. Aun así, las apps de contraseñas están en `ignoreProcesses` para que
-  ni siquiera se llegue a intentar.
-- La app no escribe nada en disco salvo que la ejecutes en modo captura.
-
-## Problemas y soluciones
-
-- `npm start` no hace nada al seleccionar: comprueba que el helper arranca con
-  `npm run dev` y que opencode responde con `opencode service status`.
-- El atajo de pausa no funciona: otro programa lo tiene cogido. La app prueba
-  alternativas y escribe en consola cuál quedó.
-- La tarjeta sale desplazada: suele ser escalado de pantalla. La conversión usa
-  `screen.screenToDipPoint`, pero con varios monitores y escalas distintas puede
-  desviarse unos píxeles.
+MIT. Ver [LICENSE](LICENSE).
