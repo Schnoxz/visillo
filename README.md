@@ -7,8 +7,6 @@ cualquier ventana, sin cambiar de app y sin copiar nada a mano.
 > Un visillo es la cortina fina que se pone por encima de la ventana: deja ver lo
 > que hay detrás y no estorba. Es lo que intenta hacer esta app con la pantalla.
 
-![La respuesta aparece debajo de la pregunta seleccionada en un PDF](docs/img/captura-pdf.png)
-
 ## Qué hace
 
 Estás leyendo un examen, un correo o una documentación. Seleccionas una pregunta
