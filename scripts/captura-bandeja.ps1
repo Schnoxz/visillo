@@ -9,7 +9,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 if (-not $Salida) {
-  $Salida = Join-Path $env:TEMP "respuesta-rapida\bandeja.png"
+  $Salida = Join-Path $env:TEMP "visillo\bandeja.png"
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $Salida) -Force | Out-Null
 

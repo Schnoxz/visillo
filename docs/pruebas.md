@@ -9,7 +9,7 @@
 | `npm test` → `capture-e2e.mjs` (modo portapapeles) | Con la captura forzada a `clipboard`, el `Ctrl+C` simulado devuelve el texto seleccionado | pasa |
 | `npm run test:completo` | App real: hook, helper, opencode y respuesta | pasa |
 | `npm run test:opencode` | El servicio de opencode responde desde Node | pasa |
-| `Respuesta Rapida.exe --simular --captura` | La versión empaquetada recorre la cadena completa y saca la captura | pasa |
+| `Visillo.exe --simular --captura` | La versión empaquetada recorre la cadena completa y saca la captura | pasa |
 | `npm run test:guardian` | Arranca con guardián, mata la app y comprueba que vuelve a levantarse sola | pasa |
 | Cierre limpio con guardián activo | Con la marca de salida, el guardián no relanza | comprobado a mano |
 | Icono en la bandeja | Aparece en el desplegable `^` de Windows 11, que es donde Windows pone los iconos nuevos | comprobado con captura de pantalla |

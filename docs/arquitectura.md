@@ -124,7 +124,7 @@ Tres detalles que obliga el empaquetado:
 - **El helper no puede ir dentro del asar.** PowerShell no sabe leer ese formato,
   así que `helper/**` se marca como `asarUnpack` y se ejecuta desde
   `resources/app.asar.unpacked/helper`.
-- **La configuración se copia a `%APPDATA%\respuesta-rapida\config.json`** la
+- **La configuración se copia a `%APPDATA%\visillo\config.json`** la
   primera vez. La carpeta del programa puede ser de solo lectura y el usuario
   tiene que poder editar el modelo y los umbrales.
 - **El icono se dibuja por código** con `scripts/make-icon.ps1` (System.Drawing),

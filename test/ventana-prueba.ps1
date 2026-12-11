@@ -31,7 +31,7 @@ public class DpiVentana {
 [void][DpiVentana]::Activar()
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'prueba respuesta-rapida'
+$form.Text = 'prueba visillo'
 $form.StartPosition = 'Manual'
 $form.Location = New-Object System.Drawing.Point($X, $Y)
 $form.Size = New-Object System.Drawing.Size($Ancho, $Alto)

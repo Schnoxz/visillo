@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 import electronBin from "electron"
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const datos = path.join(process.env.APPDATA, "respuesta-rapida")
+const datos = path.join(process.env.APPDATA, "visillo")
 const logGuardian = path.join(datos, "guardian.log")
 
 const fallos = []
@@ -32,7 +32,7 @@ const ps = (comando) => {
 
 // Deja el terreno limpio: guardian primero, si no relanza la app.
 ps(`Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" | Where-Object { $_.CommandLine -match 'guardian\\.ps1|helper\\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`)
-ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*respuesta-rapida*' } | Stop-Process -Force`)
+ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*visillo*' } | Stop-Process -Force`)
 ps(`Remove-Item -LiteralPath '${logGuardian}' -Force -ErrorAction SilentlyContinue`)
 ps(`Remove-Item -LiteralPath '${path.join(datos, "reinicios.txt")}' -Force -ErrorAction SilentlyContinue`)
 
@@ -74,7 +74,7 @@ try {
   comprobar(marca === "False", "al arrancar borra la marca de salida limpia")
 
   console.log("     matando la app...")
-  ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*respuesta-rapida*' } | Stop-Process -Force`)
+  ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*visillo*' } | Stop-Process -Force`)
 
   const relanzada = await esperar(
     () => fs.existsSync(logGuardian) && /relanzado/.test(fs.readFileSync(logGuardian, "utf8")),
@@ -83,7 +83,7 @@ try {
   )
   comprobar(relanzada, "el guardian relanza la app tras la caida")
 
-  const vivas = Number(ps(`@(Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*respuesta-rapida*' }).Count`))
+  const vivas = Number(ps(`@(Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*visillo*' }).Count`))
   comprobar(vivas > 0, `la app vuelve a estar en marcha (${vivas} procesos)`)
 } catch (e) {
   comprobar(false, e.message)
@@ -91,7 +91,7 @@ try {
   // Guardian primero: si se para la app antes, la relanza.
   try {
     ps(`Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" | Where-Object { $_.CommandLine -match 'guardian\\.ps1|helper\\.ps1' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`)
-    ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*respuesta-rapida*' } | Stop-Process -Force`)
+    ps(`Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*visillo*' } | Stop-Process -Force`)
   } catch {}
 }
 

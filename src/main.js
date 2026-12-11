@@ -7,7 +7,7 @@ import { Answerer } from "./opencode.js"
 import { Capturer } from "./capture.js"
 
 const userData = app.getPath("userData")
-app.setAppUserModelId("com.schnoxz.respuestarapida")
+app.setAppUserModelId("com.schnoxz.visillo")
 
 // En desarrollo todo sale de la carpeta del proyecto. Empaquetada, la config se
 // copia a datos de usuario para poder editarla sin permisos, y el helper se lee
@@ -244,7 +244,7 @@ function rutaIcono() {
 
 function actualizarBandeja() {
   if (!bandeja) return
-  bandeja.setToolTip(pausado ? "Respuesta rápida (pausada)" : "Respuesta rápida (activa)")
+  bandeja.setToolTip(pausado ? "Visillo (pausado)" : "Visillo (activo)")
   bandeja.setContextMenu(
     Menu.buildFromTemplate([
       { label: pausado ? "Reanudar" : "Pausar", click: alternarPausa },
@@ -280,7 +280,7 @@ function crearBandeja() {
       fs.writeFileSync(marca, new Date().toISOString())
     } catch {}
     bandeja.displayBalloon({
-      title: "Respuesta rápida está activa",
+      title: "Visillo está activo",
       content: "Selecciona texto y suelta el ratón. Si no ves el icono, búscalo en el menú ^ de la bandeja.",
       iconType: "info",
     })
@@ -347,7 +347,7 @@ async function ejecutarSimulacion() {
     if (ventana) {
       await new Promise((r) => setTimeout(r, 900))
       const imagen = await ventana.capturePage()
-      const destino = path.join(process.env.TEMP, "respuesta-rapida")
+      const destino = path.join(process.env.TEMP, "visillo")
       fs.mkdirSync(destino, { recursive: true })
       const archivo = path.join(destino, `simulacion-${Date.now()}.png`)
       fs.writeFileSync(archivo, imagen.toPNG())

@@ -1,15 +1,20 @@
-Instalador para Windows de respuesta-rápida.
-
-Selecciona texto en cualquier aplicación y la respuesta aparece justo debajo,
-en gris y sin ventanas encima del contenido.
+Primera versión con el nombre definitivo. El proyecto se llamaba `respuesta-rápida`
+y ahora es **Visillo**: la cortina fina que se pone por encima de la ventana,
+deja ver lo que hay detrás y no estorba.
 
 ## Qué incluye
 
-- Instalador por usuario (no pide administrador).
+- Instalador por usuario para Windows (no pide administrador).
 - Acceso directo en el escritorio y en el menú de inicio.
 - Icono en la bandeja del sistema, con menú para pausar, arrancar con Windows y
   salir.
 - Guardián que relanza la app si se cierra por un error.
+
+## Cómo funciona
+
+Seleccionas texto con el ratón y, al soltar, la respuesta aparece debajo,
+alineada con el inicio de la selección: una línea en gris, sin caja ni
+etiquetas. Se va sola a los seis segundos o al hacer clic en cualquier sitio.
 
 ## Requisitos
 
@@ -32,4 +37,6 @@ Atajos: `Ctrl+Alt+M` pausa (`Ctrl+Alt+P` si está ocupado) y `Ctrl+Alt+Q` cierra
 - Sin firma de código, Windows SmartScreen puede avisar la primera vez.
 - El instalador no incluye el modelo: la respuesta la genera el opencode que ya
   tengas configurado.
-- Código y documentación: https://github.com/Schnoxz/respuesta-rapida
+- Al cambiar el nombre, la configuración se muda a `%APPDATA%\visillo`. La
+  carpeta antigua `%APPDATA%\respuesta-rapida` se puede borrar.
+- Código y documentación: https://github.com/Schnoxz/visillo

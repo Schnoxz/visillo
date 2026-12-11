@@ -1,8 +1,11 @@
-# respuesta-rápida
+# Visillo
 
 Selecciona texto en cualquier aplicación de Windows y la respuesta aparece ahí
 mismo, en gris y sin recuadros. Funciona sobre el navegador, un PDF, Word o
 cualquier ventana, sin cambiar de app y sin copiar nada a mano.
+
+> Un visillo es la cortina fina que se pone por encima de la ventana: deja ver lo
+> que hay detrás y no estorba. Es lo que intenta hacer esta app con la pantalla.
 
 ![La respuesta aparece debajo de la pregunta seleccionada en un PDF](docs/img/captura-pdf.png)
 
@@ -74,8 +77,8 @@ pruebas en [docs/pruebas.md](docs/pruebas.md).
 ## Descargarlo en otro equipo
 
 ```powershell
-git clone https://github.com/Schnoxz/respuesta-rapida.git
-cd respuesta-rapida
+git clone https://github.com/Schnoxz/visillo.git
+cd visillo
 npm install
 npm start
 ```
@@ -91,7 +94,7 @@ pwsh -NoProfile -File scripts\fix-electron.ps1
 Para generar el instalador y el portable:
 
 ```powershell
-npm run exe           # dist\Respuesta Rapida Setup x.y.z.exe
+npm run exe           # dist\Visillo Setup x.y.z.exe
 npm run exe-portable  # un único .exe
 ```
 
@@ -116,7 +119,7 @@ Automation ni envía `Ctrl+C`.
 
 ## Configuración
 
-`config.json` en el proyecto, o `%APPDATA%\respuesta-rapida\config.json` en la
+`config.json` en el proyecto, o `%APPDATA%\visillo\config.json` en la
 versión instalada.
 
 | Campo | Para qué sirve |
@@ -140,7 +143,7 @@ ordenado.
 - Matarla desde el Administrador de tareas hace que vuelva: es lo que se pidió,
   un fallo no la deja muerta.
 - Si se cae cinco veces en diez minutos, el guardián deja de insistir.
-- Los errores quedan en `%APPDATA%\respuesta-rapida\errores.log`.
+- Los errores quedan en `%APPDATA%\visillo\errores.log`.
 
 ## Privacidad
 

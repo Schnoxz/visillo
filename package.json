@@ -1,6 +1,6 @@
 {
-  "name": "respuesta-rapida",
-  "version": "0.1.0",
+  "name": "visillo",
+  "version": "0.2.0",
   "private": true,
   "description": "Responde al instante sobre el texto que seleccionas en cualquier app de Windows",
   "author": "Schnoxz",
@@ -27,8 +27,8 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.schnoxz.respuestarapida",
-    "productName": "Respuesta Rapida",
+    "appId": "com.schnoxz.visillo",
+    "productName": "Visillo",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -54,7 +54,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Respuesta Rapida",
+      "shortcutName": "Visillo",
       "runAfterFinish": true
     }
   }
